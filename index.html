@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>동그라미 잡기</title>
+<style>
+  body { margin:0; font-family: sans-serif; background:#1e1e2e; color:#fff; text-align:center; user-select:none; }
+  #hud { padding:12px; font-size:20px; display:flex; justify-content:center; gap:30px; }
+  #board { position:relative; width:90vw; max-width:600px; height:60vh; margin:0 auto; background:#2a2a3d; border-radius:12px; overflow:hidden; }
+  .dot { position:absolute; width:50px; height:50px; border-radius:50%; background:#f9a826; cursor:pointer; transition:transform .1s; }
+  .dot:active { transform:scale(.8); }
+  button { margin-top:16px; padding:10px 28px; font-size:18px; border:none; border-radius:8px; background:#7c5cff; color:#fff; cursor:pointer; }
+  #msg { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:24px; }
+</style>
+</head>
+<body>
+  <h1>🎯 동그라미 잡기</h1>
+  <div id="hud"><span>점수: <b id="score">0</b></span><span>남은 시간: <b id="time">20</b>초</span><span>최고: <b id="best">0</b></span></div>
+  <div id="board"><div id="msg">시작 버튼을 누르세요!</div></div>
+  <button id="start">시작</button>
+<script>
+  const board = document.getElementById('board'), msg = document.getElementById('msg');
+  const scoreEl = document.getElementById('score'), timeEl = document.getElementById('time'), bestEl = document.getElementById('best');
+  let score = 0, time = 20, timer = null, best = 0;
+  try { best = +localStorage.getItem('dotBest') || 0; } catch (e) {}
+  bestEl.textContent = best;
+
+  function spawn() {
+    board.querySelectorAll('.dot').forEach(d => d.remove());
+    const d = document.createElement('div');
+    d.className = 'dot';
+    const size = Math.max(25, 50 - score);           // 점수가 오를수록 작아짐
+    d.style.width = d.style.height = size + 'px';
+    d.style.left = Math.random() * (board.clientWidth - size) + 'px';
+    d.style.top = Math.random() * (board.clientHeight - size) + 'px';
+    d.style.background = `hsl(${Math.random()*360},85%,60%)`;
+    d.onpointerdown = () => { score++; scoreEl.textContent = score; spawn(); };
+    board.appendChild(d);
+  }
+
+  document.getElementById('start').onclick = () => {
+    clearInterval(timer);
+    score = 0; time = 20; scoreEl.textContent = 0; timeEl.textContent = 20;
+    msg.style.display = 'none';
+    spawn();
+    timer = setInterval(() => {
+      timeEl.textContent = --time;
+      if (time <= 0) {
+        clearInterval(timer);
+        board.querySelectorAll('.dot').forEach(d => d.remove());
+        if (score > best) { best = score; try { localStorage.setItem('dotBest', best); } catch (e) {} bestEl.textContent = best; }
+        msg.textContent = `끝! 점수: ${score}점`; msg.style.display = 'flex';
+      }
+    }, 1000);
+  };
+</script>
+</body>
+</html>
